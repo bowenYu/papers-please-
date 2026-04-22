@@ -1,0 +1,47 @@
+# Dependencies
+webui/node_modules
+webui/.pnp
+webui/.yarn/*
+!webui/.yarn/patches
+!webui/.yarn/plugins
+!webui/.yarn/releases
+!webui/.yarn/versions
+
+# Build outputs
+webui/.next
+webui/out
+webui/build
+
+# Environment variables
+webui/.env*
+.env*
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+新建文本文档.txt
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# TypeScript
+webui/*.tsbuildinfo
+webui/next-env.d.ts
+
+# Vercel
+.vercel
+
+# Production
+webui/.next/standalone
