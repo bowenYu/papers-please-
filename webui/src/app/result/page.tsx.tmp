@@ -1,0 +1,23 @@
+                                        <div>
+                                          <span className="font-medium">问题严重程度：</span>
+                                          <select
+                                            value={editingData.type || selectedSeverity}
+                                            onChange={(e) => setEditingData({ ...editingData, type: e.target.value as 'critical' | 'warning' | 'info' | 'success' })}
+                                            className="ml-2 px-2 py-1 rounded border bg-background w-full"
+                                          >
+                                            <option value="critical">严重问题</option>
+                                            <option value="warning">建议改进</option>
+                                            <option value="info">轻微问题</option>
+                                            <option value="success">优点肯定</option>
+                                          </select>
+                                        </div>
+
+                                        <div>
+                                          <span className="font-medium">位置：</span>
+                                          <input
+                                            type="text"
+                                            value={editingData.location}
+                                            onChange={(e) => setEditingData({ ...editingData, location: e.target.value })}
+                                            className="ml-2 px-2 py-1 rounded border bg-background w-full"
+                                          />
+                                        </div>

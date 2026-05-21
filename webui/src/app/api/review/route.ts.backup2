@@ -1,0 +1,179 @@
+import { NextRequest, NextResponse } from 'next/server';
+import fs from 'fs';
+import path from 'path';
+
+export async function GET(request: NextRequest) {
+  console.log('Review API called');
+
+  try {
+    const searchParams = request.nextUrl.searchParams;
+    const studentName = searchParams.get('studentName') || '李昊南';
+    const studentId = searchParams.get('studentId') || '[待补充]';
+    const version = searchParams.get('version') || 'v1';
+
+    console.log('Params:', studentName, studentId, version);
+
+    // 构建评审意见文件路径
+    const projectRoot = path.resolve(process.cwd(), '..');
+    const reviewFilePath = path.join(projectRoot, 'outputs', `${studentName}_${studentId}_评审意见_${version}.md`);
+
+    console.log('Reading review file:', reviewFilePath);
+
+    // 读取文件内容
+    const content = fs.readFileSync(reviewFilePath, 'utf-8');
+
+    // 解析学生信息
+    const studentInfoMatch = content.match(/\*\*学生姓名\*\*:\s*(.+?)\n\*\*学\s*\s*号\*\*:\s*(.+?)\n\*\*专\s*\s*业\*\*:\s*(.+?)\n\*\*指导教师\*\*:\s*(.+?)\n\*\*题目名称\*\*:\s*(.+?)\n\*\*评审日期\*\*:\s*(.+?)\n/);
+    const studentInfo = studentInfoMatch ? {
+      studentName: studentInfoMatch[1].trim(),
+      studentId: studentInfoMatch[2].trim(),
+      major: studentInfoMatch[3].trim(),
+      advisor: studentInfoMatch[4].trim(),
+      title: studentInfoMatch[5].trim(),
+      reviewDate: studentInfoMatch[6].trim(),
+    } : {
+      studentName: '李昊南',
+      studentId: '[待补充]',
+      major: '物联网工程',
+      advisor: '[待补充]',
+      title: '基于STM32的智能教室灯光实现与设计',
+      reviewDate: '2026年5月8日',
+    };
+
+    // 解析总体评价
+    const overallEvaluationMatch = content.match(/## 总体评价\s*\n\s*(.+?)(?=\n\n##|\n---)/s);
+    const overallEvaluation = overallEvaluationMatch ? overallEvaluationMatch[1].trim() : '';
+
+    // 解析详细评审意见
+    const sections: any[] = [];
+    const sectionsMatch = content.match(/## 详细评审意见([\s\S]+?)(?=\n## 问题统计|$)/);
+
+    if (sectionsMatch) {
+      const sectionsContent = sectionsMatch[1];
+      const sectionBlocks = sectionsContent.split(/###\s+(.+?)\n/).filter(s => s.trim());
+
+      for (let i = 0; i < sectionBlocks.length; i += 2) {
+        if (i + 1 < sectionBlocks.length) {
+          const sectionTitle = sectionBlocks[i];
+          const sectionContent = sectionBlocks[i + 1];
+
+          const items: any[] = [];
+
+          // 匹配问题项
+          const itemPattern = /\*\*([🔴🟡🟢✅]?\s*(.+?))\*\*\s*\n\s*-?\s*\*\*原文位置\*\*:\s*(.+?)\n\s*-?\s*\*\*问题描述\*\*:\s*(.+?)\n\s*-?\s*\*\*为什么有问题\*\*:\s*(.+?)\n\s*-?\s*\*\*修改思路\*\*:\s*(.+?)(?=\n\n####|##|$)/gs;
+          let itemMatch;
+          while ((itemMatch = itemPattern.exec(sectionContent)) !== null) {
+            const icon = itemMatch[1];
+            const title = itemMatch[2];
+            const location = itemMatch[3];
+            const description = itemMatch[4];
+            const reason = itemMatch[5];
+            const suggestion = itemMatch[6];
+
+            let type = 'info';
+            if (icon.includes('🔴') || icon.includes('严重') || icon.includes('Critical')) type = 'critical';
+            else if (icon.includes('🟡') || icon.includes('建议') || icon.includes('Warning')) type = 'warning';
+            else if (icon.includes('🟢') || icon.includes('轻微')) type = 'info';
+            else if (icon.includes('✅') || icon.includes('优点')) type = 'success';
+
+            items.push({
+              type,
+              title: title.trim(),
+              location: location.trim(),
+              description: description.trim(),
+              reason: reason.trim(),
+              suggestion: suggestion.trim(),
+            });
+          }
+
+          // 匹配图表专项审查的问题（没有"为什么有问题"的情况）
+          const imageItemPattern = /\*\*([🔴🟡🟢✅]?\s*\[(.+?)\]\s*(.+?))\*\*\s*\n\s*-?\s*\*\*原文位置\*\*:\s*(.+?)\n\s*-?\s*\*\*问题描述\*\*:\s*(.+?)\n\s*-?\s*\*\*修改思路\*\*:\s*(.+?)(?=\n\n####|##|$)/gs;
+          while ((itemMatch = imageItemPattern.exec(sectionContent)) !== null) {
+            const icon = itemMatch[1];
+            const category = itemMatch[2];
+            const title = itemMatch[3];
+            const location = itemMatch[4];
+            const description = itemMatch[5];
+            const suggestion = itemMatch[6];
+
+            let type = 'info';
+            if (icon.includes('🔴') || icon.includes('严重') || icon.includes('Critical')) type = 'critical';
+            else if (icon.includes('🟡') || icon.includes('建议') || icon.includes('Warning')) type = 'warning';
+            else if (icon.includes('🟢') || icon.includes('轻微')) type = 'info';
+            else if (icon.includes('✅') || icon.includes('优点')) type = 'success';
+
+            items.push({
+              type,
+              title: `[${category}] ${title.trim()}`,
+              location: location.trim(),
+              description: description.trim(),
+              reason: '',
+              suggestion: suggestion.trim(),
+            });
+          }
+
+          if (items.length > 0) {
+            sections.push({
+              id: String(sections.length + 1),
+              title: sectionTitle.trim(),
+              items,
+            });
+          }
+        }
+      }
+    }
+
+    // 解析问题统计
+    const statistics: any[] = [];
+    const statsMatch = content.match(/## 问题统计\s*\n\s*(.+?)(?=\n---|\n##|$)/s);
+    if (statsMatch) {
+      const statsContent = statsMatch[1];
+      const lines = statsContent.split('\n').filter(l => l.includes('|'));
+      for (const line of lines) {
+        const parts = line.split('|').map(p => p.trim()).filter(p => p);
+        if (parts.length >= 2 && !parts[0].includes('类别')) {
+          const label = parts[0].replace(/[🔴🟡🟢✅]/g, '').trim();
+          const count = parseInt(parts[1], 10);
+          let type = 'info';
+          if (parts[0].includes('🔴') || parts[0].includes('严重')) type = 'critical';
+          else if (parts[0].includes('🟡') || parts[0].includes('建议')) type = 'warning';
+          else if (parts[0].includes('🟢') || parts[0].includes('轻微')) type = 'info';
+          else if (parts[0].includes('✅') || parts[0].includes('优点')) type = 'success';
+
+          statistics.push({ label, count, type });
+        }
+      }
+    }
+
+    // 解析修改建议优先级
+    const priorities: string[] = [];
+    const prioritiesMatch = content.match(/## 修改建议优先级\s*\n\s*(.+?)(?=\n---|\n##|$)/s);
+    if (prioritiesMatch) {
+      const prioritiesContent = prioritiesMatch[1];
+      const priorityLines = prioritiesContent.split('\n').filter(l => l.match(/^\d+\./));
+      for (const line of priorityLines) {
+        const cleaned = line.replace(/^\d+\.\s*/, '').trim();
+        if (cleaned) {
+          priorities.push(cleaned);
+        }
+      }
+    }
+
+    const reviewData = {
+      ...studentInfo,
+      overallEvaluation,
+      sections,
+      statistics,
+      priorities,
+    };
+
+    console.log('Returning review data with', reviewData.sections.length, 'sections');
+    return NextResponse.json(reviewData);
+  } catch (error) {
+    console.error('Error:', error);
+    return NextResponse.json(
+      { error: 'Failed to get review data', message: error instanceof Error ? error.message : 'Unknown error' },
+      { status: 500 }
+    );
+  }
+}

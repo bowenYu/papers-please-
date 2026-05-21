@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "OpenMAIC WebUI",
-  description: "仿照 openMAIC 的 WebUI 项目",
+  title: "断点: AI辅助论文批阅工具",
+  description: "断点: AI辅助论文批阅工具",
 };
 
 export default function RootLayout({

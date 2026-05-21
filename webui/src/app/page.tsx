@@ -57,8 +57,18 @@ export default function Home() {
   useEffect(() => {
     if (isReviewing && reviewProgress < 100) {
       const timer = setTimeout(() => {
-        setReviewProgress((prev) => Math.min(prev + Math.random() * 15 + 5, 100));
-      }, 500);
+        setReviewProgress((prev) => {
+          if (prev < 25) {
+            return prev + Math.random() * 2 + 0.5;
+          } else if (prev < 50) {
+            return prev + Math.random() * 2 + 0.5;
+          } else if (prev < 75) {
+            return prev + Math.random() * 2 + 0.5;
+          } else {
+            return prev + Math.random() * 2 + 0.5;
+          }
+        });
+      }, 200);
       return () => clearTimeout(timer);
     }
   }, [isReviewing, reviewProgress]);
@@ -138,11 +148,6 @@ export default function Home() {
                 <Moon className="h-5 w-5" />
               )}
             </Button>
-            {isReviewing && (
-              <Button variant="ghost" size="sm" onClick={handleBackToHome}>
-                返回首页
-              </Button>
-            )}
             {!isReviewing && (
               <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(!settingsOpen)}>
                 <Settings className="h-5 w-5" />
@@ -240,12 +245,19 @@ export default function Home() {
               </div>
             </div>
 
-            {/* 完成后的按钮 */}
-            {reviewProgress >= 100 && (
-              <Button className="mt-8" onClick={handleBackToHome}>
-                返回继续批阅
+            {/* 底部按钮 */}
+            <div className="mt-8 flex gap-3 justify-center">
+              <Button variant="outline" onClick={handleBackToHome}>
+                返回首页
               </Button>
-            )}
+              <Button
+                disabled={reviewProgress < 100}
+                className={reviewProgress < 100 ? "bg-muted text-muted-foreground hover:bg-muted" : ""}
+                onClick={() => window.location.href = "/result"}
+              >
+                  查看批阅结果
+                </Button>
+              </div>
           </div>
         </div>
       ) : (
@@ -266,7 +278,7 @@ export default function Home() {
               <div className="mb-8 text-center">
                 <div className="mb-3 flex items-center justify-center gap-3">
                   <Bot className="h-10 w-10 text-primary" />
-                  <h1 className="text-3xl font-bold">Papers, please!</h1>
+                  <h1 className="text-3xl font-bold">断点(Breakpoint)</h1>
                 </div>
                 <p className="text-sm text-muted-foreground">
                   AI 辅助论文批阅 · 智能反馈 · 高效教学

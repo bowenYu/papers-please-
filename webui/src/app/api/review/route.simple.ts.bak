@@ -1,0 +1,35 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+export async function GET(request: NextRequest) {
+  try {
+    const searchParams = request.nextUrl.searchParams;
+    const studentName = searchParams.get('studentName') || '李昊南';
+    const studentId = searchParams.get('studentId') || '[待补充]';
+    const version = searchParams.get('version') || 'v1';
+
+    // 构建文件路径
+    const filePath = join(process.cwd(), '..', 'outputs', `${studentName}_${studentId}_评审意见_${version}.md`);
+
+    console.log('Reading from:', filePath);
+
+    // 读取文件内容
+    const content = readFileSync(filePath, 'utf-8');
+
+    // 返回简单响应
+    return NextResponse.json({
+      success: true,
+      fileName: filePath,
+      contentLength: content.length,
+      preview: content.substring(0, 200) + '...'
+    });
+  } catch (error) {
+    console.error('Error:', error);
+    return NextResponse.json({
+      success: false,
+      error: 'File not found',
+      message: error instanceof Error ? error.message : 'Unknown error'
+    }, { status: 404 });
+  }
+}
